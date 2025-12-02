@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TONY STUDIO 數位知識智庫</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 使用 unpkg 載入圖標庫 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700&display=swap');
+
+        :root {
+            --primary-dark: #0f172a; /* 深藍色 - 專業 */
+            --primary-gold: #f59e0b; /* 金色 - 價值 */
+            --bg-light: #f8fafc;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-light);
+            color: #334155;
+            overflow: hidden; /* 防止雙重滾動條 */
+        }
+
+        .font-serif {
+            font-family: 'Noto Serif TC', serif;
+        }
+
+        /* 側邊欄導航特效 */
+        .nav-item {
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        .nav-item:hover, .nav-item.active {
+            background-color: #f1f5f9;
+            border-left-color: var(--primary-gold);
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        /* 卡片互動特效 */
+        .knowledge-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+        }
+        .knowledge-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.15);
+            border-color: #cbd5e1;
+        }
+        
+        /* 圖片容器特效 */
+        .card-image-container {
+            position: relative;
+            overflow: hidden;
+            background-color: #e2e8f0; /* 預設背景色 */
+        }
+        .card-image-container::after {
+            content: '點擊放大查看';
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(2px);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .knowledge-card:hover .card-image-container::after {
+            opacity: 1;
+        }
+        .card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            /* object-position: top; */
+            transition: transform 0.5s ease;
+        }
+        .knowledge-card:hover .card-image {
+            transform: scale(1.05);
+        }
+
+        /* 分類標籤顏色 */
+        .tag-ai { background: #eff6ff; color: #1e40af; border: 1px solid #dbeafe; }
+        .tag-brand { background: #fdf2f8; color: #9d174d; border: 1px solid #fce7f3; }
+        .tag-digital { background: #f0fdf4; color: #166534; border: 1px solid #dcfce7; }
+        .tag-mgmt { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+        .tag-esg { background: #f0fdfa; color: #115e59; border: 1px solid #ccfbf1; }
+        .tag-human { background: #fff7ed; color: #9a3412; border: 1px solid #ffedd5; }
+
+        /* Modal 彈窗特效 */
+        .modal-overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        /* 講師 Modal 內容動畫 */
+        .lecturer-content {
+            transform: scale(0.95);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .modal-overlay.open .lecturer-content {
+            transform: scale(1);
+            opacity: 1;
+        }
+        
+        /* 圖片 Lightbox 動畫 */
+        .lightbox-image {
+            transform: scale(0.9);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal-overlay.open .lightbox-image {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        /* 滾動條美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="flex h-screen w-full">
+
+    <!-- 1. 左側導覽列 (Sidebar) -->
+    <aside class="w-72 bg-white border-r border-slate-200 flex flex-col shadow-lg z-20 flex-shrink-0">
+        <!-- Brand Header -->
+        <div class="p-6 border-b border-slate-100 flex items-center gap-3">
+            <div class="w-12 h-12 bg-slate-900 text-white rounded-xl flex items-center justify-center font-bold text-2xl font-serif shadow-md">T</div>
+            <div>
+                <h1 class="font-bold text-slate-900 text-lg leading-tight tracking-wide">TONY STUDIO</h1>
+                <p class="text-xs text-amber-600 font-medium">數位知識智庫 Hub</p>
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <div class="flex-1 overflow-y-auto py-6 px-3 space-y-1">
+            <!-- Instructor Profile Button -->
+            <button onclick="showLecturerModal()" class="w-full mb-6 p-4 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-xl flex items-center gap-3 hover:shadow-md transition-all group">
+                <div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border-2 border-white shadow-sm">
+                    <img src="https://i.postimg.cc/TPpkDFSq/TONY.jpg" alt="Tony Yang" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/100x100?text=T'">
+                </div>
+                <div class="text-left">
+                    <p class="text-xs text-slate-500 font-bold uppercase">About Instructor</p>
+                    <p class="text-sm font-bold text-slate-800 group-hover:text-amber-600 transition-colors">楊文澤 老師</p>
+                </div>
+            </button>
+
+            <div class="px-3 mb-2 text-xs font-bold text-slate-400 uppercase tracking-wider">知識模組分類</div>
+            
+            <button onclick="filterContent('all')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-slate-600 active" id="btn-all">
+                <i data-lucide="grid" class="w-4 h-4"></i> 全部總覽 (All)
+            </button>
+            <button onclick="filterContent('ai')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-slate-600" id="btn-ai">
+                <i data-lucide="cpu" class="w-4 h-4"></i> AI 科技趨勢
+            </button>
+            <button onclick="filterContent('brand')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-slate-600" id="btn-brand">
+                <i data-lucide="crown" class="w-4 h-4"></i> 品牌行銷戰略
+            </button>
+            <button onclick="filterContent('digital')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-slate-600" id="btn-digital">
+                <i data-lucide="smartphone" class="w-4 h-4"></i> 短影音與數位
+            </button>
+            <button onclick="filterContent('mgmt')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-slate-600" id="btn-mgmt">
+                <i data-lucide="briefcase" class="w-4 h-4"></i> 管理思考框架
+            </button>
+            <button onclick="filterContent('esg')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-slate-600" id="btn-esg">
+                <i data-lucide="leaf" class="w-4 h-4"></i> ESG 永續發展
+            </button>
+            <button onclick="filterContent('human')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-slate-600" id="btn-human">
+                <i data-lucide="book-open" class="w-4 h-4"></i> 人文與風土
+            </button>
+        </div>
+
+        <!-- Footer Copyright -->
+        <div class="p-4 border-t border-slate-200 bg-slate-50 text-center">
+            <p class="text-xs font-bold text-slate-700">© 2025 TONY YANG</p>
+            <p class="text-[10px] text-slate-500 mt-1">楊文澤 老師 | 版權所有<br>僅供教學與學術使用</p>
+        </div>
+    </aside>
+
+    <!-- 2. 右側主內容區 (Main Content) -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+        
+        <!-- Header / Search Bar -->
+        <header class="bg-white/80 backdrop-blur-md border-b border-slate-200 px-8 py-4 flex justify-between items-center z-10 sticky top-0">
+            <div class="flex items-center gap-4 flex-1">
+                <div class="relative w-full max-w-lg">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+                    <input type="text" id="searchInput" placeholder="搜尋知識點 (例如：4P, SWOT, LTV, 24節氣)..." 
+                           class="w-full pl-10 pr-4 py-2.5 bg-slate-100 border-transparent focus:bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-100 rounded-xl text-sm transition-all duration-300 outline-none">
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="resultCount" class="text-xs font-medium text-slate-400">顯示全部資料</span>
+            </div>
+        </header>
+
+        <!-- Content Grid Area -->
+        <div class="flex-1 overflow-y-auto p-8 scroll-smooth" id="mainContainer">
+            <!-- Grid Layout for Cards -->
+            <div id="cardGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-20">
+                <!-- Cards will be injected here via JavaScript -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden h-full flex flex-col items-center justify-center text-slate-400 pt-20">
+                <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+                    <i data-lucide="search-x" class="w-10 h-10 text-slate-300"></i>
+                </div>
+                <p class="text-lg font-medium text-slate-600">找不到相關資料</p>
+                <p class="text-sm">請嘗試更換關鍵字或清除篩選條件</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- 3. 講師介紹 Modal (Lecturer Modal) -->
+    <div id="lecturerModal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="lecturer-content bg-white w-full max-w-4xl max-h-[85vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col relative">
+            <button onclick="closeModal('lecturerModal')" class="absolute top-4 right-4 p-2 bg-white/80 rounded-full hover:bg-slate-100 transition-colors z-10">
+                <i data-lucide="x" class="w-6 h-6 text-slate-500"></i>
+            </button>
+            
+            <div class="flex flex-col md:flex-row h-full overflow-y-auto">
+                <!-- Left Profile -->
+                <div class="w-full md:w-1/3 bg-slate-50 p-8 flex flex-col items-center text-center border-r border-slate-100">
+                    <div class="w-40 h-40 rounded-full p-1 bg-gradient-to-tr from-amber-400 to-blue-500 mb-6 shadow-lg">
+                        <img src="https://i.postimg.cc/TPpkDFSq/TONY.jpg" class="w-full h-full object-cover rounded-full border-4 border-white" alt="Tony Yang">
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-1">TONY YANG</h2>
+                    <h3 class="text-lg font-medium text-slate-600 mb-4">楊文澤 老師</h3>
+                    
+                    <div class="flex flex-wrap gap-2 justify-center mb-6">
+                        <span class="px-3 py-1 bg-amber-100 text-amber-800 text-xs rounded-full font-bold">AI 賦能導師</span>
+                        <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-bold">商業戰略家</span>
+                    </div>
+
+                    <div class="w-full text-left space-y-4">
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100">
+                            <p class="text-xs text-slate-400 font-bold uppercase mb-1">Experience</p>
+                            <p class="text-sm font-bold text-slate-800">25年+ 顧問經驗</p>
+                            <p class="text-sm font-bold text-slate-800">前上市公司發言人 (14年)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Content -->
+                <div class="flex-1 p-8 md:p-10">
+                    <h3 class="text-2xl font-bold text-slate-800 mb-6 border-b border-slate-100 pb-4">關於講師</h3>
+                    
+                    <div class="prose prose-slate text-slate-600 space-y-4 leading-relaxed">
+                        <p>我是一位擁有設計靈魂的商業戰略家，<strong class="text-slate-900 bg-amber-50 px-1">60 歲仍充滿好奇心的創新者</strong>。我不只教授 AI 與科技，更深信「人」的智慧是科技的靈魂。</p>
+                        <p>我的背景橫跨設計、行銷、商業與創業實務。我善良、喜歡學習、有自己的觀點，致力於透過梳理古今中外偉人的思維模型與現代商業模式，啟發學員在數位時代建立不可取代的核心價值。</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-6 mt-8">
+                        <div>
+                            <h4 class="flex items-center gap-2 font-bold text-slate-900 mb-3">
+                                <i data-lucide="briefcase" class="w-5 h-5 text-amber-500"></i> 現職與經歷
+                            </h4>
+                            <ul class="text-sm space-y-2 text-slate-600 list-disc pl-5">
+                                <li><strong>現職：</strong>龍華科技大學 數位行銷暨跨境商務系 講師、智策慧品牌顧問有限公司 資深數位行銷科技顧問。</li>
+                                <li><strong>創業：</strong>脈動心聯股份有限公司 創辦人暨執行長。</li>
+                                <li><strong>企業：</strong>宏碁集團建碁AOPEN (3046) 全球品牌行銷總監 / 發言人。</li>
+                                <li><strong>公會：</strong>台灣數位看板多媒體聯盟 (DSMA) 副會長。</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="flex items-center gap-2 font-bold text-slate-900 mb-3">
+                                <i data-lucide="graduation-cap" class="w-5 h-5 text-blue-500"></i> 學歷背景
+                            </h4>
+                            <ul class="text-sm space-y-2 text-slate-600 list-disc pl-5">
+                                <li>台大 EMBA 商學組</li>
+                                <li>美國 Arizona State University (ASU) 互動式電腦多媒體設計</li>
+                                <li>北科大工業設計</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 詳細內容 Modal (Lightbox - 純圖片模式) -->
+    <div id="contentModal" class="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-4 transition-all duration-300">
+        <!-- Close Button -->
+        <button onclick="closeModal('contentModal')" class="absolute top-6 right-6 z-50 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
+            <i data-lucide="x" class="w-8 h-8"></i>
+        </button>
+
+        <div class="modal-content w-full h-full flex flex-col items-center justify-center relative" onclick="closeModal('contentModal')"> <!-- 點擊空白處關閉 -->
+            <img id="modalImage" src="" alt="Enlarged Image" class="lightbox-image max-w-[95vw] max-h-[85vh] object-contain rounded-lg shadow-2xl cursor-zoom-out" onclick="event.stopPropagation();"> <!-- 點擊圖片不關閉 -->
+            
+            <!-- Optional Caption -->
+            <div class="mt-6 text-center max-w-3xl pointer-events-none">
+                <h2 id="modalTitle" class="text-2xl font-bold text-white tracking-wide drop-shadow-md"></h2>
+                <p id="modalDesc" class="text-sm text-slate-300 mt-2 line-clamp-1 drop-shadow-md"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Data & Logic -->
+    <script>
+        // ------------------------------------------------------------
+        // 1. 資料庫 (Knowledge Base)
+        // ------------------------------------------------------------
+        const db = [
+            // --- AI & Tech Trend ---
+            {
+                id: 'ai-01',
+                category: 'ai',
+                title: 'AI 演化之路：從工具到夥伴',
+                desc: '從 1950s 的規則工具，進化到 2025+ 的通用智慧 (AGI)。',
+                tags: ['AI歷史', 'AGI', '趨勢預測', '人機協作'],
+                image: 'https://i.postimg.cc/nzDC6xHc/tou-ying-pian2.jpg' 
+            },
+            {
+                id: 'ai-04',
+                category: 'ai',
+                title: '人工智慧(AI)發展歷程',
+                desc: 'AI 關鍵里程碑：從圖靈測試到 ChatGPT。',
+                tags: ['AI歷史', '里程碑', 'Deep Blue', 'AlphaGo'],
+                image: 'https://i.postimg.cc/MTVp9YYP/tou-ying-pian3.jpg'
+            },
+            {
+                id: 'ai-05',
+                category: 'ai',
+                title: '生成式 AI 全貌：創意稜鏡',
+                desc: '涵蓋 LLMs、擴散模型，實現多模態輸出。',
+                tags: ['GenAI', 'LLM', 'Diffusion', '創意'],
+                image: 'https://i.postimg.cc/BnbZr3gD/tou-ying-pian4.jpg'
+            },
+            {
+                id: 'ai-02',
+                category: 'ai',
+                title: '生成式 AI 全景圖',
+                desc: '文本、圖像、音頻、視頻四大領域工具生態。',
+                tags: ['GenAI', '工具生態', '多模態', 'Midjourney', 'Sora'],
+                image: 'https://i.postimg.cc/vBrGrZYb/tou-ying-pian5.jpg'
+            },
+            {
+                id: 'ai-03',
+                category: 'ai',
+                title: 'AI賦能：品牌行銷智腦',
+                desc: '結合數據燃料與自動決策，驅動品牌增長飛輪。',
+                tags: ['MarTech', '數據驅動', '自動化行銷', 'ROI'],
+                image: 'https://i.postimg.cc/Gm4rMQLx/tou-ying-pian6.jpg'
+            },
+            {
+                id: 'ai-06',
+                category: 'ai',
+                title: '生成式 AI 對 MarTech 的重構',
+                desc: '從傳統的內容管理、數據分析到未來由 AI 驅動的超大規模個性化創作與預測性智能中樞。',
+                tags: ['MarTech', 'GenAI', '行銷科技'],
+                image: 'https://i.postimg.cc/28M8NJKq/tou-ying-pian15.jpg'
+            },
+            {
+                id: 'ai-07',
+                category: 'ai',
+                title: 'Vibe Coding 運作架構',
+                desc: '結合 Prompt 與 AI 生成，將抽象的氛圍 (Vibe) 轉化為具體的程式碼或視覺呈現。',
+                tags: ['Vibe Coding', 'AI生成', '創意編程'],
+                image: 'https://i.postimg.cc/8cqRv4tZ/tou-ying-pian35.jpg'
+            },
+            {
+                id: 'ai-08',
+                category: 'ai',
+                title: 'AI Agent 自主代理全景圖',
+                desc: '感知、記憶、規劃與行動。從單一任務到多代理協作的未來架構。',
+                tags: ['AI Agent', '自主代理', 'AGI'],
+                image: 'https://i.postimg.cc/5tn8gbnR/tou-ying-pian36.jpg'
+            },
+            {
+                id: 'ai-09',
+                category: 'ai',
+                title: 'Nano Banana Pro：AI 圖像合成應用',
+                desc: '匯入素材、智慧合成、創意輸出的 AI 圖像工具，應用於廣告、遊戲與影視特效。',
+                tags: ['AI繪圖', '圖像合成', '創意工具'],
+                image: 'https://i.postimg.cc/J0jPxttm/tou-ying-pian62.jpg'
+            },
+            {
+                id: 'ai-10',
+                category: 'ai',
+                title: 'Nano Banana Pro 提示詞技巧',
+                desc: '明確動詞目標、具體主體風格、豐富細節情境與負面限制條件的 Prompt 撰寫心法。',
+                tags: ['Prompt Engineering', 'AI指令', '生成技巧'],
+                image: 'https://i.postimg.cc/cCGcvZhz/tou-ying-pian63.jpg'
+            },
+            {
+                id: 'ai-11',
+                category: 'ai',
+                title: 'Nano Banana Pro 繪畫技法解析',
+                desc: '精細線條、感壓筆觸、油畫厚塗、水彩渲染等 AI 模擬的多元繪畫風格。',
+                tags: ['AI藝術', '數位繪畫', '風格模擬'],
+                image: 'https://i.postimg.cc/pLrKXpx8/tou-ying-pian64.jpg'
+            },
+            {
+                id: 'ai-12',
+                category: 'ai',
+                title: 'Nano Banana Pro 繪畫編修應用',
+                desc: '素描線條、油畫材質、數位拼貼到 3D 繪畫與精確修圖的後製編修功能。',
+                tags: ['修圖', '後製', 'AI輔助'],
+                image: 'https://i.postimg.cc/wvptJvKh/tou-ying-pian65.jpg'
+            },
+
+            // --- Brand Strategy ---
+            {
+                id: 'brand-01',
+                category: 'brand',
+                title: 'AI 時代品牌生存法則',
+                desc: '建立品牌靈魂檔案：人格、世界觀與敘事主線。',
+                tags: ['品牌敘事', '差異化', '品牌靈魂'],
+                image: 'https://i.postimg.cc/RhP5d328/tou-ying-pian7.jpg'
+            },
+            {
+                id: 'brand-05',
+                category: 'brand',
+                title: '敘事之力：跨越心智的黃金橋樑',
+                desc: '故事結構：現狀、衝突、轉折與轉化。',
+                tags: ['品牌故事', '英雄旅程', '情感共鳴'],
+                image: 'https://i.postimg.cc/FHk5bHp8/tou-ying-pian8.jpg'
+            },
+            {
+                id: 'brand-02',
+                category: 'brand',
+                title: 'STP 行銷戰略分析',
+                desc: '市場區隔、目標市場選擇、市場定位。',
+                tags: ['STP', '市場定位', '目標客群'],
+                image: 'https://i.postimg.cc/jCVr1WsH/tou-ying-pian49.jpg'
+            },
+            {
+                id: 'brand-03',
+                category: 'brand',
+                title: '品牌金字塔 (Brand Pyramid)',
+                desc: '從產品屬性到品牌精髓的五層架構。',
+                tags: ['品牌架構', '價值主張', '品牌核心'],
+                image: 'https://i.postimg.cc/XvNXLP17/tou-ying-pian50.jpg'
+            },
+            {
+                id: 'brand-04',
+                category: 'brand',
+                title: '12 品牌原型 (Archetypes)',
+                desc: '榮格心理學的 12 種品牌人格羅盤。',
+                tags: ['品牌原型', '心理學', '品牌個性'],
+                image: 'https://i.postimg.cc/gkPz45r1/tou-ying-pian52.jpg'
+            },
+            {
+                id: 'brand-06',
+                category: 'brand',
+                title: '顧客旅程的結構與重點',
+                desc: '解析認知、考慮、購買、服務到忠誠的五大階段與關鍵活動。',
+                tags: ['顧客旅程', 'CJM', '體驗設計'],
+                image: 'https://i.postimg.cc/3NPMzMJF/tou-ying-pian19.jpg'
+            },
+            {
+                id: 'brand-07',
+                category: 'brand',
+                title: '解構顧客旅程：忠誠度循環',
+                desc: '重點在於建立忠誠驅動的增長循環，讓顧客成為推薦者。',
+                tags: ['顧客忠誠', '增長駭客', '服務設計'],
+                image: 'https://i.postimg.cc/cL7qkbq5/tou-ying-pian20.jpg'
+            },
+            {
+                id: 'brand-08',
+                category: 'brand',
+                title: '消費者行為決策旅程',
+                desc: '傳統漏斗模型：需求喚起 -> 資訊搜尋 -> 評估比較 -> 購買決策 -> 購後行為。',
+                tags: ['消費者行為', '決策漏斗', '心理學'],
+                image: 'https://i.postimg.cc/gJT169R8/tou-ying-pian21.jpg'
+            },
+            {
+                id: 'brand-09',
+                category: 'brand',
+                title: '現代顧客決策迴圈：混沌中層',
+                desc: '探索廣度與評估深度的反覆跳躍，在「混沌中層」中建立品牌偏好。',
+                tags: ['混沌中層', '決策路徑', '數位行銷'],
+                image: 'https://i.postimg.cc/kgCM58qj/tou-ying-pian22.jpg'
+            },
+            {
+                id: 'brand-10',
+                category: 'brand',
+                title: '零售進化論：從 O2O 到 OMO',
+                desc: '從線上線下分割導流，進化到以用戶為中心的數據融合無縫體驗。',
+                tags: ['OMO', '新零售', '虛實整合'],
+                image: 'https://i.postimg.cc/L5fR94WW/tou-ying-pian23.jpg'
+            },
+            {
+                id: 'brand-11',
+                category: 'brand',
+                title: '行銷 1.0-6.0 演進',
+                desc: '從產品導向、顧客導向到價值、數位、科技為人，再到沉浸與永續的全通路時代。',
+                tags: ['行銷演進', 'Kotler', '行銷趨勢'],
+                image: 'https://i.postimg.cc/xTfnDQ5T/tou-ying-pian27.jpg'
+            },
+            {
+                id: 'brand-12',
+                category: 'brand',
+                title: '事件行銷架構與規劃',
+                desc: '前期規劃、中期執行到後期評估的完整框架，創造品牌聲量與話題。',
+                tags: ['事件行銷', '活動策劃', '品牌聲量'],
+                image: 'https://i.postimg.cc/gjYFWyvH/tou-ying-pian28.jpg'
+            },
+            {
+                id: 'brand-13',
+                category: 'brand',
+                title: '會員經濟與忠誠度計畫',
+                desc: '設計權益、分級制度與互動機制，將單次消費轉化為長期會員價值 (LTV)。',
+                tags: ['會員經濟', '忠誠度', 'LTV'],
+                image: 'https://i.postimg.cc/hvCwRkDp/tou-ying-pian30.jpg'
+            },
+            {
+                id: 'brand-14',
+                category: 'brand',
+                title: '品牌行銷策略藍圖',
+                desc: '從品牌定位、識別、體驗到傳播的完整屋型架構，確保品牌一致性。',
+                tags: ['品牌藍圖', '品牌屋', '策略規劃'],
+                image: 'https://i.postimg.cc/jd0vLq9g/tou-ying-pian40.jpg'
+            },
+            {
+                id: 'brand-15',
+                category: 'brand',
+                title: '品牌行銷實戰工具箱',
+                desc: '整合視覺、內容、數位、社群與數據分析的必備 MarTech 工具清單。',
+                tags: ['行銷工具', 'MarTech', '效率提升'],
+                image: 'https://i.postimg.cc/Jh25mRZs/tou-ying-pian41.jpg'
+            },
+            {
+                id: 'brand-16',
+                category: 'brand',
+                title: '品牌行銷架構：指南藥盒',
+                desc: '品牌定位（藥引）、識別/溝通/體驗（主藥）、內部塑造/忠誠計畫（輔藥）的系統化架構。',
+                tags: ['品牌架構', '品牌系統', '策略組合'],
+                image: 'https://i.postimg.cc/52RmW8hR/tou-ying-pian42.jpg'
+            },
+            {
+                id: 'brand-17',
+                category: 'brand',
+                title: '消費者人物誌 (Persona) 分析',
+                desc: '結合定量數據與定性研究，建構具象化的目標客群畫像，指導精準行銷。',
+                tags: ['Persona', '目標客群', '消費者洞察'],
+                image: 'https://i.postimg.cc/cJGr3Hwx/tou-ying-pian46.jpg'
+            },
+            {
+                id: 'brand-18',
+                category: 'brand',
+                title: '競爭者標竿分析 (Benchmarking)',
+                desc: '分析競爭對手優劣勢，識別市場缺口，制定差異化策略。',
+                tags: ['競品分析', '標竿學習', '市場定位'],
+                image: 'https://i.postimg.cc/vHpBRBPg/tou-ying-pian47.jpg'
+            },
+            {
+                id: 'brand-19',
+                category: 'brand',
+                title: '市場研究數據分析方法',
+                desc: '整合定量與定性數據，轉化為具體的產品、行銷與業務增長策略。',
+                tags: ['市場研究', '數據分析', '洞察'],
+                image: 'https://i.postimg.cc/y84VQGdf/tou-ying-pian48.jpg'
+            },
+            {
+                id: 'brand-20',
+                category: 'brand',
+                title: 'USP 獨特賣點分析',
+                desc: '尋找客戶需求與自身優勢的交集，建立具競爭力的獨特價值主張。',
+                tags: ['USP', '價值主張', '差異化'],
+                image: 'https://i.postimg.cc/L5PshF5v/tou-ying-pian51.jpg'
+            },
+            {
+                id: 'brand-21',
+                category: 'brand',
+                title: '品牌語氣與語調指南',
+                desc: '定義品牌的核心語氣與不同情境下的語調變化，確保溝通一致性。',
+                tags: ['品牌語氣', '內容策略', '溝通規範'],
+                image: 'https://i.postimg.cc/C1q0sH0z/tou-ying-pian53.jpg'
+            },
+            {
+                id: 'brand-22',
+                category: 'brand',
+                title: '品牌路線圖 (Roadmap)',
+                desc: '從現狀盤點、策略規劃到執行優化的分階段品牌成長路徑。',
+                tags: ['品牌規劃', 'Roadmap', '成長策略'],
+                image: 'https://i.postimg.cc/59STdksb/tou-ying-pian56.jpg'
+            },
+            {
+                id: 'brand-23',
+                category: 'brand',
+                title: '品牌策略藍圖架構',
+                desc: '以品牌核心為地基，支撐定位、識別、體驗與傳播四大支柱的完整體系。',
+                tags: ['品牌屋', '策略架構', '品牌管理'],
+                image: 'https://i.postimg.cc/T3DcGKTK/tou-ying-pian60.jpg'
+            },
+            {
+                id: 'brand-24',
+                category: 'brand',
+                title: '品牌接觸點地圖',
+                desc: '全面盤點顧客旅程中的所有接觸點，優化體驗並提升品牌資產。',
+                tags: ['接觸點', 'Touchpoints', '體驗優化'],
+                image: 'https://i.postimg.cc/5yywr0PV/tou-ying-pian61.jpg'
+            },
+            {
+                id: 'brand-25',
+                category: 'brand',
+                title: '全球頂級精品品牌圖鑑',
+                desc: '匯集 Hermes, Chanel, LV 等頂級奢華品牌的識別與經典設計元素。',
+                tags: ['奢侈品', '時尚', '品牌識別'],
+                image: 'https://i.postimg.cc/MHbWGcjh/89.jpg'
+            },
+            {
+                id: 'brand-26',
+                category: 'brand',
+                title: '世界知名汽車品牌標誌',
+                desc: '從超跑到國民車，全球主要汽車製造商的品牌 Logo 與設計語彙。',
+                tags: ['汽車', 'Logo', '工業設計'],
+                image: 'https://i.postimg.cc/qRxYh21V/90.jpg'
+            },
+            {
+                id: 'brand-27',
+                category: 'brand',
+                title: '4P / 7P 行銷組合',
+                desc: '經典行銷策略：產品 (Product)、價格 (Price)、通路 (Place)、推廣 (Promotion)，服務業延伸出人員、流程、具體展示 (7P)。',
+                tags: ['行銷組合', '策略', '4P'],
+                image: 'https://i.postimg.cc/90J6YjV4/tou-ying-pian109.jpg'
+            },
+            {
+                id: 'brand-28',
+                category: 'brand',
+                title: '4C 行銷組合 (顧客導向)',
+                desc: '從消費者角度出發：顧客價值 (Customer Value)、成本 (Cost)、便利性 (Convenience)、溝通 (Communication)。',
+                tags: ['顧客導向', '4C', '策略'],
+                image: 'https://i.postimg.cc/xCPh9SXv/tou-ying-pian110.jpg'
+            },
+            {
+                id: 'brand-29',
+                category: 'brand',
+                title: '新 4C 行銷 (社群時代)',
+                desc: '在數位社群時代的新定義：共同創造 (Co-create)、貨幣 (Currency)、共同體 (Communal activation)、對話 (Conversation)。',
+                tags: ['社群行銷', 'Kotler', '數位趨勢'],
+                image: 'https://i.postimg.cc/mrf5MrCW/tou-ying-pian111.jpg'
+            },
+            {
+                id: 'brand-30',
+                category: 'brand',
+                title: 'AIDMA 消費者行為模式',
+                desc: '傳統大眾傳播時代的法則：注意 (Attention)、興趣 (Interest)、慾望 (Desire)、記憶 (Memory)、行動 (Action)。',
+                tags: ['消費者行為', '傳統行銷', '漏斗'],
+                image: 'https://i.postimg.cc/MGS9HF2D/tou-ying-pian112.jpg'
+            },
+            {
+                id: 'brand-31',
+                category: 'brand',
+                title: 'AISAS 網路世代行為模式',
+                desc: '網路時代的關鍵轉變：搜尋 (Search) 與 分享 (Share) 成為核心。注意 -> 興趣 -> 搜尋 -> 行動 -> 分享。',
+                tags: ['數位行銷', '社群口碑', '搜尋'],
+                image: 'https://i.postimg.cc/5NQg3Vxt/tou-ying-pian113.jpg'
+            },
+            {
+                id: 'brand-32',
+                category: 'brand',
+                title: '知覺定位圖 (Perceptual Mapping)',
+                desc: '利用二維象限分析消費者對各品牌的認知位置，找出市場缺口與競爭優勢。',
+                tags: ['市場定位', '競爭分析', '視覺化'],
+                image: 'https://i.postimg.cc/PxcZpCvv/tou-ying-pian115.jpg'
+            },
+            {
+                id: 'brand-33',
+                category: 'brand',
+                title: 'Job To Be Done (JTBD) 理論',
+                desc: '挖掘顧客「雇用」產品的真正目的。不是買鑽頭，而是買牆上的洞。洞察深層需求的核心工具。',
+                tags: ['消費者洞察', '需求分析', '創新'],
+                image: 'https://i.postimg.cc/W1WGwXdc/tou-ying-pian122.jpg'
+            },
+            {
+                id: 'brand-34',
+                category: 'brand',
+                title: '價值主張畫布 (Value Proposition Canvas)',
+                desc: '對接顧客的痛點/獲益與產品的解方/優勢，確保產品市場契合 (PMF) 的視覺化工具。',
+                tags: ['價值主張', 'PMF', '商業模式'],
+                image: 'https://i.postimg.cc/RZFfhKX6/tou-ying-pian123.jpg'
+            },
+            {
+                id: 'brand-35',
+                category: 'brand',
+                title: 'VOC 顧客之聲 (Voice of Customer)',
+                desc: '透過調查、訪談與社群聆聽，系統化收集並分析顧客反饋，驅動產品與服務的持續改善。',
+                tags: ['顧客反饋', '體驗優化', '數據分析'],
+                image: 'https://i.postimg.cc/zBjXTPfw/tou-ying-pian127.jpg'
+            },
+
+
+            // --- Digital & Short Video ---
+            {
+                id: 'digi-02',
+                category: 'digital',
+                title: 'SORA 2 提示詞規則與角色動態',
+                desc: 'Prompt 規則：明確動作、詳細風格、鏡頭控制。',
+                tags: ['Prompt Engineering', 'Sora', '影片生成'],
+                image: 'https://i.postimg.cc/VvZpMxC8/tou-ying-pian9.jpg'
+            },
+            {
+                id: 'digi-04',
+                category: 'digital',
+                title: 'SORA 2 效應：重塑影音產業',
+                desc: '內容生產民主化與製作流程革命。',
+                tags: ['Sora', '影視革命', '虛擬網紅'],
+                image: 'https://i.postimg.cc/wTPnBdz5/tou-ying-pian10.jpg'
+            },
+            {
+                id: 'digi-05',
+                category: 'digital',
+                title: 'TONY STUDIO AI 驅動模式',
+                desc: '專注策略與品質，大幅降低執行成本。',
+                tags: ['AI製片', '成本結構', '數位轉型'],
+                image: 'https://i.postimg.cc/sfHNnRvN/tou-ying-pian11.jpg'
+            },
+            {
+                id: 'digi-06',
+                category: 'digital',
+                title: '短影音：架構與學習重點',
+                desc: '拆解短影音的吸睛開頭、核心內容與引導結尾，以及製作過程中的企劃、拍攝、剪輯重點。',
+                tags: ['短影音', '腳本企劃', '製作技巧'],
+                image: 'https://i.postimg.cc/nzJXb5Mp/tou-ying-pian12.jpg'
+            },
+            {
+                id: 'digi-07',
+                category: 'digital',
+                title: '短影音賽道與內容解析',
+                desc: '分析知識乾貨、生活記錄、搞笑娛樂等不同賽道的內容重點與流量密碼。',
+                tags: ['短影音', '賽道分析', '內容策略'],
+                image: 'https://i.postimg.cc/NGb5SdtH/tou-ying-pian13.jpg'
+            },
+            {
+                id: 'digi-08',
+                category: 'digital',
+                title: '短影音吸睛導流策略',
+                desc: '全方位策略圖：從視覺衝擊、聽覺鉤子到數據優化，建立流量轉化漏斗。',
+                tags: ['流量變現', '吸睛策略', '數據分析'],
+                image: 'https://i.postimg.cc/yNFNPPn1/tou-ying-pian14.jpg'
+            },
+            {
+                id: 'digi-09',
+                category: 'digital',
+                title: '數位行銷運作全景',
+                desc: '整合 SEO, SEM, 社群, 內容與數據分析，構建完整的數位行銷引擎。',
+                tags: ['數位行銷', '全景圖', '流量池'],
+                image: 'https://i.postimg.cc/XYBPt1Tg/tou-ying-pian31.jpg'
+            },
+            {
+                id: 'digi-10',
+                category: 'digital',
+                title: '現代行銷科技經理人能力地圖',
+                desc: '跨越策略、創意、數據與科技的 T 型人才核心能力架構。',
+                tags: ['MarTech', '人才能力', 'T型人才'],
+                image: 'https://i.postimg.cc/Y2Xy0w7T/tou-ying-pian32.jpg'
+            },
+            {
+                id: 'digi-11',
+                category: 'digital',
+                title: '傳統 SEO vs 現代 AI SEO',
+                desc: '從關鍵字堆砌轉向語意搜索與使用者體驗 (E-E-A-T) 的新時代優化策略。',
+                tags: ['SEO', 'AI搜尋', 'SGE'],
+                image: 'https://i.postimg.cc/tJ7kWYy0/tou-ying-pian33.jpg'
+            },
+            {
+                id: 'digi-12',
+                category: 'digital',
+                title: 'UI & UX 設計重點',
+                desc: '用戶體驗 (UX) 的旅程設計與使用者介面 (UI) 的視覺互動規範解析。',
+                tags: ['UI/UX', '介面設計', '體驗優化'],
+                image: 'https://i.postimg.cc/s2yJKny1/tou-ying-pian34.jpg'
+            },
+            {
+                id: 'digi-13',
+                category: 'digital',
+                title: '百工百業 LINE OA 私域經營攻略',
+                desc: '涵蓋零售電商、餐飲旅宿、生活服務到非營利組織的 LINE OA 應用場景與經營循環。',
+                tags: ['LINE OA', '私域流量', '產業應用'],
+                image: 'https://i.postimg.cc/cJN1kbDy/tou-ying-pian67.jpg'
+            },
+            {
+                id: 'digi-14',
+                category: 'digital',
+                title: '農民必學：LINE OA 四大核心功能',
+                desc: '圖文選單(數位佈告欄)、關鍵字回應(24h長工)、標籤管理(分眾)、優惠券集點(回頭客)。',
+                tags: ['農業行銷', 'LINE功能', '自動化'],
+                image: 'https://i.postimg.cc/9fVVYqMf/tou-ying-pian68.jpg'
+            },
+            {
+                id: 'digi-15',
+                category: 'digital',
+                title: 'LINE OA 農業產銷實戰 Playbook',
+                desc: '專為農友設計的「吸客、互動、接單、留客」四部曲，打造數位產銷閉環。',
+                tags: ['產地直銷', 'D2C', '行銷實戰'],
+                image: 'https://i.postimg.cc/4dSrqKJp/tou-ying-pian69.jpg'
+            },
+            {
+                id: 'digi-16',
+                category: 'digital',
+                title: '農民數位轉型痛點與解方',
+                desc: '解決「盤商剝削」、「不諳科技」、「忙碌無暇」三大痛點的數位化解決方案。',
+                tags: ['數位轉型', '農業痛點', '解決方案'],
+                image: 'https://i.postimg.cc/4dSrqKJp/tou-ying-pian69.jpg'
+            },
+            {
+                id: 'digi-17',
+                category: 'digital',
+                title: '從「種得好」到「賣得好」',
+                desc: '農業行銷趨勢：消費覺醒(溯源)、通路革命(D2C)與體驗經濟(賣生活)。',
+                tags: ['農業趨勢', '體驗經濟', '產銷履歷'],
+                image: 'https://i.postimg.cc/hjL2bfXq/tou-ying-pian72.jpg'
+            },
+            {
+                id: 'digi-18',
+                category: 'digital',
+                title: 'AARRR 海盜指標 (增長駭客)',
+                desc: '用戶生命週期管理：獲取 (Acquisition)、激活 (Activation)、留存 (Retention)、變現 (Revenue)、推薦 (Referral)。',
+                tags: ['增長駭客', '數據分析', '運營'],
+                image: 'https://i.postimg.cc/G2SPFMVb/tou-ying-pian114.jpg'
+            },
+            {
+                id: 'digi-19',
+                category: 'digital',
+                title: 'RFM 模型分析',
+                desc: '透過最近一次消費 (Recency)、消費頻率 (Frequency) 與消費金額 (Monetary) 進行顧客分群。',
+                tags: ['CRM', '顧客分群', '精準行銷'],
+                image: 'https://i.postimg.cc/nLmX9k7R/tou-ying-pian125.jpg'
+            },
+            {
+                id: 'digi-20',
+                category: 'digital',
+                title: 'CLV 顧客終身價值',
+                desc: '計算一位顧客在整個生命週期中為企業帶來的總利潤，指導獲客成本與保留預算。',
+                tags: ['CLV', 'LTV', '獲客成本'],
+                image: 'https://i.postimg.cc/HsLj9HXj/tou-ying-pian126.jpg'
+            },
+            {
+                id: 'digi-21',
+                category: 'digital',
+                title: 'SEO 三大核心要素',
+                desc: '技術 SEO (架構)、內容 SEO (關鍵字/品質) 與 外部 SEO (連結/權重) 的鐵三角。',
+                tags: ['SEO', '搜尋引擎', '網站優化'],
+                image: 'https://i.postimg.cc/5yXdjPQ9/tou-ying-pian129.jpg'
+            },
+            {
+                id: 'digi-22',
+                category: 'digital',
+                title: '內容行銷漏斗',
+                desc: '從吸引注意(Top)、引導考慮(Middle)到促進轉換(Bottom)的內容佈局策略。',
+                tags: ['內容行銷', '漏斗', '轉換率'],
+                image: 'https://i.postimg.cc/QtMvn6bH/tou-ying-pian130.jpg'
+            },
+            {
+                id: 'digi-23',
+                category: 'digital',
+                title: 'Google HEART 用戶體驗模型',
+                desc: 'Happiness (愉悅), Engagement (參與), Adoption (接受), Retention (留存), Task success (任務完成)。',
+                tags: ['UX指標', 'Google', '產品設計'],
+                image: 'https://i.postimg.cc/y8H1rHSZ/tou-ying-pian131.jpg'
+            },
+            {
+                id: 'digi-24',
+                category: 'digital',
+                title: '關鍵行銷指標：CAC/ROAS/ROMI',
+                desc: '獲客成本 (CAC)、廣告投資報酬率 (ROAS) 與行銷投資報酬率 (ROMI) 的計算與應用。',
+                tags: ['KPI', '廣告投放', '成效分析'],
+                image: 'https://i.postimg.cc/L5jdzJDL/tou-ying-pian133.jpg'
+            },
+            {
+                id: 'digi-25',
+                category: 'digital',
+                title: 'LTV : CAC 黃金比例',
+                desc: '評估商業模式健康度的關鍵指標。理想比例為 3:1，過低代表虧損，過高代表投資不足。',
+                tags: ['商業模式', '獲利能力', '新創指標'],
+                image: 'https://i.postimg.cc/CxP2nCYh/tou-ying-pian135.jpg'
+            },
+
+            // --- Management Frameworks ---
+            {
+                id: 'mgmt-01',
+                category: 'mgmt',
+                title: 'OKR 目標管理法',
+                desc: 'Objectives (目標) 與 Key Results (關鍵結果)。',
+                tags: ['OKR', '目標管理', '績效'],
+                image: 'https://i.postimg.cc/hGJRKbf2/tou-ying-pian54.jpg'
+            },
+            {
+                id: 'mgmt-02',
+                category: 'mgmt',
+                title: 'OGSM 一頁企劃書',
+                desc: 'Objective, Goals, Strategies, Measures。',
+                tags: ['OGSM', '策略規劃', '執行力'],
+                image: 'https://i.postimg.cc/bvSW7yBJ/tou-ying-pian55.jpg'
+            },
+            {
+                id: 'mgmt-03',
+                category: 'mgmt',
+                title: '史丹佛 d.school 設計思考',
+                desc: '五大步驟詳解：同理心、定義、發想、原型、測試，以人為本的創新方法論。',
+                tags: ['設計思考', '創新方法', 'd.school'],
+                image: 'https://i.postimg.cc/QdBLhdTs/tou-ying-pian29.jpg'
+            },
+            {
+                id: 'mgmt-04',
+                category: 'mgmt',
+                title: '服務設計全貌：雙鑽石流程',
+                desc: '前台與後台的整合，從問題空間到解決方案空間的雙鑽石設計思考流程。',
+                tags: ['服務設計', '雙鑽石', '顧客體驗'],
+                image: 'https://i.postimg.cc/ydmSDK2T/tou-ying-pian16.jpg'
+            },
+            {
+                id: 'mgmt-05',
+                category: 'mgmt',
+                title: '共創工作坊設計指南',
+                desc: '從定義目的、策劃流程到引導互動與收斂行動的完整實踐地圖。',
+                tags: ['工作坊', '引導技術', '共創'],
+                image: 'https://i.postimg.cc/J7dRjvms/tou-ying-pian17.jpg'
+            },
+            {
+                id: 'mgmt-06',
+                category: 'mgmt',
+                title: '同理心地圖 (Empathy Map)',
+                desc: '深入使用者內心：看見什麼、聽見什麼、想什麼、說什麼，挖掘痛點與獲益。',
+                tags: ['同理心', '使用者研究', '設計思考'],
+                image: 'https://i.postimg.cc/Z56ZtqNj/tou-ying-pian18.jpg'
+            },
+            {
+                id: 'mgmt-07',
+                category: 'mgmt',
+                title: '服務藍圖結構 (Service Blueprint)',
+                desc: '前台活動、後台活動與支援過程的視覺化整合，優化服務流程。',
+                tags: ['服務藍圖', '流程優化', 'SOP'],
+                image: 'https://i.postimg.cc/W4C1Ty3Y/tou-ying-pian24.jpg'
+            },
+            {
+                id: 'mgmt-08',
+                category: 'mgmt',
+                title: '顧客旅程 vs 服務藍圖',
+                desc: '比較兩者差異：旅程關注「顧客感受」，藍圖關注「內部運作與支援」。',
+                tags: ['CJM', 'Blueprint', '工具比較'],
+                image: 'https://i.postimg.cc/yYsY1cV5/tou-ying-pian25.jpg'
+            },
+            {
+                id: 'mgmt-09',
+                category: 'mgmt',
+                title: '顧客旅程與服務藍圖結合應用',
+                desc: '將顧客的情感曲線與內部的流程節點對應，找出服務缺口與機會點。',
+                tags: ['整合應用', '體驗設計', '痛點分析'],
+                image: 'https://i.postimg.cc/9MyCVFsV/tou-ying-pian26.jpg'
+            },
+            {
+                id: 'mgmt-11',
+                category: 'mgmt',
+                title: '新創公司募資階段與策略',
+                desc: '從種子輪、天使輪到 IPO，各階段的資金需求、風險評估與投資人關注點。',
+                tags: ['創業募資', '投資條款', '新創成長'],
+                image: 'https://i.postimg.cc/QVG7Ctdk/tou-ying-pian37.jpg'
+            },
+            {
+                id: 'mgmt-12',
+                category: 'mgmt',
+                title: '法律體系的核心：六法全書',
+                desc: '憲法、民法、刑法等核心法律架構概覽，建立基礎法學素養。',
+                tags: ['法律常識', '六法全書', '法學架構'],
+                image: 'https://i.postimg.cc/6pKH16fG/tou-ying-pian38.jpg'
+            },
+            {
+                id: 'mgmt-13',
+                category: 'mgmt',
+                title: '破壞式創新機制',
+                desc: '如何透過低階市場或新市場切入，最終挑戰產業龍頭的創新路徑。',
+                tags: ['破壞式創新', '克里斯汀生', '商業模式'],
+                image: 'https://i.postimg.cc/d1hnThwn/tou-ying-pian39.jpg'
+            },
+            {
+                id: 'mgmt-14',
+                category: 'mgmt',
+                title: 'SWOT 分析方法：TOWS 策略矩陣',
+                desc: '不僅分析優劣勢與機會威脅，更延伸出 SO、ST、WO、WT 四種行動策略。',
+                tags: ['SWOT', '策略分析', 'TOWS'],
+                image: 'https://i.postimg.cc/L6ytjz8J/tou-ying-pian43.jpg'
+            },
+            {
+                id: 'mgmt-15',
+                category: 'mgmt',
+                title: 'PESTEL 外部環境分析',
+                desc: '政治、經濟、社會、技術、環境、法律六大面向的宏觀環境掃描。',
+                tags: ['PESTEL', '宏觀分析', '環境掃描'],
+                image: 'https://i.postimg.cc/sgQhSqLY/tou-ying-pian44.jpg'
+            },
+            {
+                id: 'mgmt-16',
+                category: 'mgmt',
+                title: '波特五力分析 (Porter\'s 5 Forces)',
+                desc: '分析供應商、買家、潛在進入者、替代品與現有競爭者的產業競爭態勢。',
+                tags: ['波特五力', '競爭策略', '產業分析'],
+                image: 'https://i.postimg.cc/d3V70xdS/tou-ying-pian45.jpg'
+            },
+            {
+                id: 'mgmt-17',
+                category: 'mgmt',
+                title: '平衡計分卡 (Balanced Scorecard)',
+                desc: '從財務、顧客、內部流程、學習成長四個構面，將戰略轉化為具體行動。',
+                tags: ['BSC', '績效管理', '策略地圖'],
+                image: 'https://i.postimg.cc/25W9HH1v/tou-ying-pian57.jpg'
+            },
+            {
+                id: 'mgmt-18',
+                category: 'mgmt',
+                title: '關鍵績效指標 (KPI) Dashboard',
+                desc: '設計高效的儀表板，實時監控關鍵指標，確保目標達成。',
+                tags: ['KPI', '儀表板', '數據管理'],
+                image: 'https://i.postimg.cc/HsLZGWJQ/tou-ying-pian58.jpg'
+            },
+            {
+                id: 'mgmt-19',
+                category: 'mgmt',
+                title: '策略地圖 (Strategy Map)',
+                desc: '將無形資產與有形結果連結，視覺化呈現價值創造的因果關係。',
+                tags: ['策略地圖', '價值創造', '因果關係'],
+                image: 'https://i.postimg.cc/jqMchVM9/tou-ying-pian59.jpg'
+            },
+            {
+                id: 'mgmt-20',
+                category: 'mgmt',
+                title: '榮格心理學與人格面具',
+                desc: '探討潛意識、集體潛意識與人格原型，理解人類行為與品牌深層動機的心理學基礎。',
+                tags: ['心理學', '潛意識', '人格'],
+                image: 'https://i.postimg.cc/nLNcqB2P/tou-ying-pian106.jpg'
+            },
+            {
+                id: 'mgmt-21',
+                category: 'mgmt',
+                title: 'SMART 目標設定原則',
+                desc: 'Specific (具體)、Measurable (可衡量)、Achievable (可達成)、Relevant (相關)、Time-bound (時限)，確保目標清晰有效。',
+                tags: ['目標管理', '績效', '執行力'],
+                image: 'https://i.postimg.cc/c4d17s7C/tou-ying-pian107.jpg'
+            },
+            {
+                id: 'mgmt-22',
+                category: 'mgmt',
+                title: '5W1H 分析法',
+                desc: 'Who, What, Where, When, Why, How。全方位思考問題與規劃專案的六何法。',
+                tags: ['思考框架', '企劃', '問題解決'],
+                image: 'https://i.postimg.cc/qBx4vPfH/tou-ying-pian108.jpg'
+            },
+            {
+                id: 'mgmt-23',
+                category: 'mgmt',
+                title: 'PDCA 循環 (戴明環)',
+                desc: '持續改善的品質管理循環：計畫 (Plan)、執行 (Do)、查核 (Check)、行動 (Act)。',
+                tags: ['品質管理', '持續改善', '執行力'],
+                image: 'https://i.postimg.cc/q7Js8WJx/tou-ying-pian116.jpg'
+            },
+            {
+                id: 'mgmt-24',
+                category: 'mgmt',
+                title: 'ICE 優先級評分模型',
+                desc: '評估專案優先順序的工具：影響力 (Impact)、信心程度 (Confidence)、容易度 (Ease)。',
+                tags: ['優先級', '決策工具', '產品管理'],
+                image: 'https://i.postimg.cc/q7vKtnw3/tou-ying-pian117.jpg'
+            },
+            {
+                id: 'mgmt-25',
+                category: 'mgmt',
+                title: '決策矩陣 (Decision Matrix)',
+                desc: '透過加權評分標準，理性評估多個選項，做出最佳決策的系統化工具。',
+                tags: ['決策', '理性思考', '評估'],
+                image: 'https://i.postimg.cc/5N5QnpkZ/tou-ying-pian118.jpg'
+            },
+            {
+                id: 'mgmt-26',
+                category: 'mgmt',
+                title: '5 Why 根本原因分析法',
+                desc: '透過連續問五次「為什麼」，層層遞進，找出問題背後的根本真因 (Root Cause)。',
+                tags: ['問題解決', '邏輯思考', '豐田'],
+                image: 'https://i.postimg.cc/5yByKNpw/tou-ying-pian119.jpg'
+            },
+            {
+                id: 'mgmt-27',
+                category: 'mgmt',
+                title: 'KANO 模型 (顧客滿意度)',
+                desc: '將產品屬性分為基本型、期望型、魅力型、無差異型與反向型，以此排列開發優先級。',
+                tags: ['需求分析', '產品設計', '滿意度'],
+                image: 'https://i.postimg.cc/8CxC1r07/tou-ying-pian120.jpg'
+            },
+            {
+                id: 'mgmt-28',
+                category: 'mgmt',
+                title: '六頂思考帽 (Six Thinking Hats)',
+                desc: '透過六種顏色代表不同觀點（如創意、邏輯、情感），引導團隊進行全面且高效的討論。',
+                tags: ['創意思考', '會議管理', '水平思考'],
+                image: 'https://i.postimg.cc/8Ccb2x25/tou-ying-pian121.jpg'
+            },
+            {
+                id: 'mgmt-29',
+                category: 'mgmt',
+                title: '商業模式畫布 (BMC)',
+                desc: '九大構面（客群、通路、價值主張等）一頁式呈現商業邏輯，快速驗證商業可行性。',
+                tags: ['商業模式', '創業', '策略規劃'],
+                image: 'https://i.postimg.cc/kMvtyfH2/tou-ying-pian124.jpg'
+            },
+            {
+                id: 'mgmt-30',
+                category: 'mgmt',
+                title: 'MoSCoW 優先級法則',
+                desc: 'Must have, Should have, Could have, Won\'t have。協助團隊在有限資源下聚焦關鍵任務。',
+                tags: ['優先級', '敏捷開發', '專案管理'],
+                image: 'https://i.postimg.cc/tRv9y6Zv/tou-ying-pian128.jpg'
+            },
+            {
+                id: 'mgmt-31',
+                category: 'mgmt',
+                title: '飛輪模型 (Flywheel)',
+                desc: '亞馬遜與 Hubspot 的成長引擎。透過優化顧客體驗驅動動能，形成自我強化的增長循環。',
+                tags: ['增長策略', '商業模式', 'Amazon'],
+                image: 'https://i.postimg.cc/RhtmXsST/tou-ying-pian132.jpg'
+            },
+            {
+                id: 'mgmt-32',
+                category: 'mgmt',
+                title: '安索夫矩陣 (Ansoff Matrix)',
+                desc: '企業成長四策略：市場滲透、市場開發、產品開發、多角化經營。',
+                tags: ['成長策略', '市場擴張', '多角化'],
+                image: 'https://i.postimg.cc/rpH731Yn/tou-ying-pian134.jpg'
+            },
+
+            // --- ESG ---
+            {
+                id: 'esg-02',
+                category: 'esg',
+                title: '永續報告書主流架構',
+                desc: 'GRI、SASB、TCFD、ISSB 整合應用。',
+                tags: ['GRI', 'TCFD', 'ISSB', '報告書'],
+                image: 'https://i.postimg.cc/NjQbBgC4/tou-ying-pian83.jpg'
+            },
+            {
+                id: 'esg-03',
+                category: 'esg',
+                title: 'AI 賦能永續報告：痛點到新典範',
+                desc: '利用 AI 解決數據蒐集困難、內容同質化、法規變動快等傳統報告書製作痛點。',
+                tags: ['AI x ESG', '永續報告', '數位轉型'],
+                image: 'https://i.postimg.cc/zBrjB8x5/tou-ying-pian74.jpg'
+            },
+            {
+                id: 'esg-04',
+                category: 'esg',
+                title: '企業永續報告書章節架構',
+                desc: '基於 GRI 與 ISSB 標準的報告書典型章節邏輯：從核心承諾、關鍵議題到行動績效。',
+                tags: ['報告書架構', 'GRI', 'ISSB'],
+                image: 'https://i.postimg.cc/W35kvvKf/tou-ying-pian75.jpg'
+            },
+            {
+                id: 'esg-05',
+                category: 'esg',
+                title: '基於 GRI 與 ISSB 的重大性分析',
+                desc: '雙重重大性評估流程：識別利害關係人、衝擊分析、矩陣繪製與策略對應。',
+                tags: ['重大性分析', '雙重重大性', '合規'],
+                image: 'https://i.postimg.cc/Xv3GBq6R/tou-ying-pian76.jpg'
+            },
+            {
+                id: 'esg-06',
+                category: 'esg',
+                title: 'AI 在永續領域的風險與緩解',
+                desc: '內容幻覺、數據偏差、資安隱私等 AI 應用於 ESG 時的關鍵風險管理。',
+                tags: ['AI風險', '資安', '數據治理'],
+                image: 'https://i.postimg.cc/V5QLyZYM/tou-ying-pian77.jpg'
+            },
+            {
+                id: 'esg-07',
+                category: 'esg',
+                title: '企業永續報告書專案導入流程',
+                desc: '六階段導入路徑：從啟動規劃、議題鑑別、資料蒐集到確信發布的 AI 協作模式。',
+                tags: ['專案管理', '導入流程', 'AI協作'],
+                image: 'https://i.postimg.cc/FFJL62pp/tou-ying-pian78.jpg'
+            },
+            {
+                id: 'esg-08',
+                category: 'esg',
+                title: 'ESG 資料來源全景圖',
+                desc: '整合內部揭露、第三方評級、新聞輿情與另類數據的多元資料生態。',
+                tags: ['ESG數據', '資料來源', '數據治理'],
+                image: 'https://i.postimg.cc/85Ztnxb8/tou-ying-pian79.jpg'
+            },
+            {
+                id: 'esg-09',
+                category: 'esg',
+                title: 'ESG 知識底層模型',
+                desc: '構建從數據攝取、知識圖譜到風險預警的 AI 處理引擎架構。',
+                tags: ['知識圖譜', 'AI模型', '風險預警'],
+                image: 'https://i.postimg.cc/QCBkYCtM/tou-ying-pian80.jpg'
+            },
+            {
+                id: 'esg-10',
+                category: 'esg',
+                title: 'AI 協作痛點解決地圖',
+                desc: '對比傳統報告痛點（數據散落、內容同質），展示 AI 如何提升效率與品質。',
+                tags: ['AI協作', '痛點解決', '效率提升'],
+                image: 'https://i.postimg.cc/rmsSzs5J/tou-ying-pian81.jpg'
+            },
+            {
+                id: 'esg-11',
+                category: 'esg',
+                title: '永續報告書典型章節邏輯',
+                desc: '從核心承諾、關鍵議題、行動績效到未來展望的標準化章節編排。',
+                tags: ['章節規劃', '報告結構', '標準化'],
+                image: 'https://i.postimg.cc/sgJ6hBZ7/tou-ying-pian82.jpg'
+            },
+            {
+                id: 'esg-12',
+                category: 'esg',
+                title: 'CSR, ESG, SDGs 差異解析',
+                desc: '釐清企業社會責任、環境社會治理與聯合國永續目標的層次與關聯。',
+                tags: ['CSR', 'SDGs', '概念辨析'],
+                image: 'https://i.postimg.cc/L5MLDTrC/tou-ying-pian84.jpg'
+            },
+            {
+                id: 'esg-13',
+                category: 'esg',
+                title: '企業永續報告書：連結與價值',
+                desc: '連結投資人、客戶、員工等利害關係人，創造信任、資金與競爭力。',
+                tags: ['報告價值', '利害關係人', '溝通效益'],
+                image: 'https://i.postimg.cc/zvXXqHW7/tou-ying-pian85.jpg'
+            },
+            {
+                id: 'esg-14',
+                category: 'esg',
+                title: 'ESG 企業永續報告書全景心智圖',
+                desc: '一張圖掌握環境、社會、治理三大支柱下的關鍵議題與指標。',
+                tags: ['全景圖', '心智圖', 'ESG議題'],
+                image: 'https://i.postimg.cc/LspSHZF2/tou-ying-pian86.jpg'
+            },
+
+            // --- Humanities ---
+            {
+                id: 'human-01',
+                category: 'human',
+                title: '台灣 16 個原住民族',
+                desc: '文化特色、祭典與分佈概覽。',
+                tags: ['台灣文化', '原住民', '祭典'],
+                image: 'https://i.postimg.cc/qRVykrkH/tou-ying-pian88.jpg'
+            },
+            {
+                id: 'human-02',
+                category: 'human',
+                title: '中國二十四節氣智慧',
+                desc: '春生、夏長、秋收、冬藏。結合天文與農業氣候的古老智慧，指導生活作息。',
+                tags: ['文化', '曆法', '生活智慧'],
+                image: 'https://i.postimg.cc/Tw6Lzc9Y/tou-ying-pian89.jpg'
+            },
+            {
+                id: 'human-03',
+                category: 'human',
+                title: '台灣一鄉一蔬果特產地圖',
+                desc: '全台各地區代表性農特產品分佈圖，推動在地經濟與觀光價值。',
+                tags: ['台灣特產', '地方創生', '一鄉一特色'],
+                image: 'https://i.postimg.cc/g09nhK1g/tou-ying-pian90.jpg'
+            },
+            {
+                id: 'human-04',
+                category: 'human',
+                title: '台灣各地特色餐飲地圖',
+                desc: '從北到南的經典小吃與特色餐飲盤點，展現台灣豐富的飲食文化底蘊。',
+                tags: ['台灣美食', '餐飲文化', '小吃'],
+                image: 'https://i.postimg.cc/43ZXZ2DR/tou-ying-pian91.jpg'
+            },
+            {
+                id: 'human-05',
+                category: 'human',
+                title: '世界特色慶典節日之旅',
+                desc: '環遊世界的文化盛宴，包含巴西嘉年華、泰國潑水節等各國代表性慶典。',
+                tags: ['世界文化', '節慶', '跨文化體驗'],
+                image: 'https://i.postimg.cc/jSYbQkdt/tou-ying-pian92.jpg'
+            },
+            {
+                id: 'human-06',
+                category: 'human',
+                title: '多彩鳥類百科',
+                desc: '探索自然界中形形色色的鳥類，從熱帶鸚鵡到猛禽的生態之美。',
+                tags: ['自然生態', '鳥類', '生物多樣性'],
+                image: 'https://i.postimg.cc/vHfPcrTv/91.jpg'
+            },
+            {
+                id: 'human-07',
+                category: 'human',
+                title: '台灣夜市小吃圖鑑',
+                desc: '雞排、珍奶、臭豆腐...台灣在地飲食文化的靈魂與味蕾記憶。',
+                tags: ['台灣美食', '夜市', '飲食文化'],
+                image: 'https://i.postimg.cc/hvhHkf1N/92.jpg'
+            },
+            {
+                id: 'human-08',
+                category: 'human',
+                title: '野生動物世界',
+                desc: '獅子、老虎、大象等陸地巨獸的生態習性與自然棲息地。',
+                tags: ['動物', '生態', '自然'],
+                image: 'https://i.postimg.cc/g02FVSLB/93.jpg'
+            },
+            {
+                id: 'human-09',
+                category: 'human',
+                title: '海洋與淡水魚類圖鑑',
+                desc: '繽紛的熱帶魚到食用魚種，探索水下世界的生物多樣性。',
+                tags: ['海洋生物', '魚類', '生態'],
+                image: 'https://i.postimg.cc/g20N4f43/94.jpg'
+            },
+            {
+                id: 'human-10',
+                category: 'human',
+                title: '常見蔬菜營養圖鑑',
+                desc: '餐桌上常見的葉菜、根莖類蔬菜，認識食材與營養價值。',
+                tags: ['食材', '農業', '健康'],
+                image: 'https://i.postimg.cc/L8qjJRNb/95.jpg'
+            },
+            {
+                id: 'human-11',
+                category: 'human',
+                title: '繽紛水果圖鑑',
+                desc: '豐富維生素的來源，各式各樣香甜多汁的水果種類介紹。',
+                tags: ['水果', '農業', '飲食'],
+                image: 'https://i.postimg.cc/FszL6N5m/96.jpg'
+            },
+            {
+                id: 'human-12',
+                category: 'human',
+                title: '四季花卉圖鑑',
+                desc: '玫瑰、鬱金香、向日葵...欣賞大自然最美麗的顏色與花語。',
+                tags: ['花卉', '園藝', '美學'],
+                image: 'https://i.postimg.cc/wvF1WbwQ/97.jpg'
+            },
+            {
+                id: 'human-13',
+                category: 'human',
+                title: '貓咪品種大全',
+                desc: '從波斯貓到米克斯，認識不同品種貓咪的性格與特徵。',
+                tags: ['寵物', '貓', '療癒'],
+                image: 'https://i.postimg.cc/j5q5J4Rf/98.jpg'
+            },
+            {
+                id: 'human-14',
+                category: 'human',
+                title: '狗狗品種大全',
+                desc: '人類最忠實的朋友，各類犬種的特性與陪伴價值。',
+                tags: ['寵物', '狗', '陪伴'],
+                image: 'https://i.postimg.cc/KcMz3j2R/99.jpg'
+            },
+            {
+                id: 'human-15',
+                category: 'human',
+                title: '世界著名畫家與名作',
+                desc: '梵谷、莫內、畢卡索...藝術史上的大師與其代表性風格。',
+                tags: ['藝術', '畫家', '美學教育'],
+                image: 'https://i.postimg.cc/x17hmfY9/100.jpg'
+            }
+        ];
+
+        // ------------------------------------------------------------
+        // 2. 核心邏輯 (App Logic)
+        // ------------------------------------------------------------
+        
+        // 初始化
+        document.addEventListener("DOMContentLoaded", () => {
+            renderCards(db);
+            // 確保圖標載入
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        });
+
+        // 渲染卡片函數
+        function renderCards(data) {
+            const container = document.getElementById('cardGrid');
+            const emptyState = document.getElementById('emptyState');
+            const resultCount = document.getElementById('resultCount');
+            
+            container.innerHTML = '';
+            
+            if (data.length === 0) {
+                container.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                resultCount.textContent = `搜尋結果：0 筆`;
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            resultCount.textContent = `顯示資料：${data.length} 筆`;
+
+            data.forEach(item => {
+                // 定義分類樣式
+                let tagClass = 'tag-mgmt';
+                let categoryName = '管理';
+                if(item.category === 'ai') { tagClass = 'tag-ai'; categoryName = 'AI 科技'; }
+                else if(item.category === 'brand') { tagClass = 'tag-brand'; categoryName = '品牌戰略'; }
+                else if(item.category === 'digital') { tagClass = 'tag-digital'; categoryName = '數位運營'; }
+                else if(item.category === 'esg') { tagClass = 'tag-esg'; categoryName = 'ESG 永續'; }
+                else if(item.category === 'human') { tagClass = 'tag-human'; categoryName = '人文風土'; }
+
+                const card = document.createElement('div');
+                card.className = 'knowledge-card bg-white rounded-xl overflow-hidden flex flex-col h-full group';
+                card.onclick = () => openContentModal(item.id);
+
+                card.innerHTML = `
+                    <!-- 1. 縮圖區域 -->
+                    <div class="card-image-container h-48 w-full">
+                        <img src="${item.image}" alt="${item.title}" class="card-image">
+                        <div class="absolute top-3 left-3">
+                            <span class="text-[10px] font-bold px-2 py-1 rounded-full ${tagClass} shadow-sm uppercase tracking-wider">${categoryName}</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 2. 內容區域 -->
+                    <div class="p-5 flex flex-col flex-1">
+                        <h3 class="text-lg font-bold text-slate-800 mb-2 leading-snug group-hover:text-amber-600 transition-colors">${item.title}</h3>
+                        <p class="text-sm text-slate-500 line-clamp-2 mb-4 flex-1">${item.desc}</p>
+                        
+                        <!-- 3. 標籤區域 -->
+                        <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                            ${item.tags.slice(0, 3).map(t => `<span class="text-xs text-slate-400 bg-slate-50 px-2 py-1 rounded">#${t}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // 分類過濾功能
+        function filterContent(category) {
+            // 更新按鈕狀態
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('active', 'bg-slate-100', 'font-bold', 'text-slate-800');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`btn-${category}`);
+            if(activeBtn) {
+                activeBtn.classList.add('active', 'bg-slate-100', 'font-bold', 'text-slate-800');
+                activeBtn.classList.remove('text-slate-600');
+            }
+
+            // 過濾資料
+            if (category === 'all') {
+                renderCards(db);
+            } else {
+                const filtered = db.filter(item => item.category === category);
+                renderCards(filtered);
+            }
+        }
+
+        // 搜尋功能
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = db.filter(item => 
+                item.title.toLowerCase().includes(term) || 
+                item.desc.toLowerCase().includes(term) ||
+                item.tags.some(t => t.toLowerCase().includes(term))
+            );
+            renderCards(filtered);
+        });
+
+        // Modal 控制邏輯
+        function showLecturerModal() {
+            document.getElementById('lecturerModal').classList.add('open');
+        }
+
+        function openContentModal(id) {
+            const item = db.find(i => i.id === id);
+            if (!item) return;
+
+            // 填入資料
+            document.getElementById('modalTitle').innerText = item.title;
+            document.getElementById('modalImage').src = item.image;
+            document.getElementById('modalDesc').innerText = item.desc;
+            
+            document.getElementById('contentModal').classList.add('open');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('open');
+        }
+
+        // 點擊背景關閉 Modal
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.remove('open');
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
